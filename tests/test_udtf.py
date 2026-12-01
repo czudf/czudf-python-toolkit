@@ -90,6 +90,7 @@ def test_base_udtf_inherits_platform_runtime(
 
     runtime_module = ModuleType("custom.runtime")
     runtime_module.udtf_base_class = lambda: PlatformBaseUDTF  # type: ignore[attr-defined]
+    runtime_module.udaf_base_class = lambda: object  # type: ignore[attr-defined]
     runtime_module.register_function = lambda: (  # type: ignore[attr-defined]
         lambda signature: lambda cls: cls
     )
@@ -116,6 +117,7 @@ def test_udtf_delegates_to_runtime(monkeypatch: pytest.MonkeyPatch) -> None:
     registrations: list[tuple[type[Any], str]] = []
     runtime_module = ModuleType("custom.runtime")
     runtime_module.udtf_base_class = lambda: object  # type: ignore[attr-defined]
+    runtime_module.udaf_base_class = lambda: object  # type: ignore[attr-defined]
 
     def runtime_annotate(return_type: str):
         def register(cls: type[Any]) -> type[Any]:

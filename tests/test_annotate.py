@@ -25,6 +25,7 @@ def test_annotate_registers_class_with_runtime(monkeypatch: pytest.MonkeyPatch) 
     registrations: list[tuple[type[Any], str]] = []
     runtime_module = ModuleType("custom.runtime")
     runtime_module.udtf_base_class = lambda: object  # type: ignore[attr-defined]
+    runtime_module.udaf_base_class = lambda: object  # type: ignore[attr-defined]
 
     def runtime_annotate(signature: str):
         def register(cls: type[Any]) -> type[Any]:
