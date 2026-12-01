@@ -18,6 +18,10 @@ class _BaseUDTFStub:
         """Discard an output row when no platform runtime is available."""
 
 
+class _BaseUDAFStub:
+    """Stub base class used when the platform runtime is absent."""
+
+
 def _annotate_stub(
     signature: str,
 ) -> Callable[[type[Any]], type[Any]]:
@@ -40,15 +44,17 @@ def _udtf_stub(
     return _wrapper
 
 
-_RuntimeBaseUDTF: type[Any]
-_runtime_annotate: _RuntimeAnnotate
-_runtime_udtf: _RuntimeUDTFDecorator
-if not _RUNTIME_MODULE:
-    _RuntimeBaseUDTF = _BaseUDTFStub
-    _runtime_annotate = _annotate_stub
-    _runtime_udtf = _udtf_stub
-else:
-    _RuntimeModule = importlib.import_module(_RUNTIME_MODULE)
-    _RuntimeBaseUDTF = cast(type[Any], _RuntimeModule.udtf_base_class())
-    _runtime_annotate = cast(_RuntimeAnnotate, _RuntimeModule.register_function())
-    _runtime_udtf = cast(_RuntimeUDTFDecorator, _RuntimeModule.udtf_decorator())
+_RuntimeModule = importlib.import_module(_RUNTIME_MODULE) if _RUNTIME_MODULE else None
+
+
+def _resolve(name: str, default: Any) -> Any:
+    """Call a runtime hook, falling back to ``default`` when it is unavailable."""
+    if _RuntimeModule is None:
+        return default
+    return getattr(_RuntimeModule, name, lambda: default)()
+
+
+_RuntimeBaseUDTF = cast(type[Any], _resolve("udtf_base_class", _BaseUDTFStub))
+_runtime_annotate = cast(_RuntimeAnnotate, _resolve("register_function", _annotate_stub))
+_runtime_udtf = cast(_RuntimeUDTFDecorator, _resolve("udtf_decorator", _udtf_stub))
+_RuntimeBaseUDAF = cast(type[Any], _resolve("udaf_base_class", _BaseUDAFStub))
